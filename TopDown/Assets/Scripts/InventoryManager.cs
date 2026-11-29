@@ -41,8 +41,7 @@ public class InventoryManager : MonoBehaviour
     [Header("아이템 데이터")]
     public ItemData[] allItems;
 
-    public List<InventoryEntry> items =
-        new List<InventoryEntry>();
+    public List<InventoryEntry> items = new List<InventoryEntry>();
 
     private int menuIndex = 0;
     private int itemIndex = 0;
@@ -52,7 +51,14 @@ public class InventoryManager : MonoBehaviour
 
     private float previousTimeScale = 1f;
 
-    // 게임 시작
+    // 사용 대기 중인 아이템
+    public ItemData SelectedItemForUse { get; private set; }
+
+    public bool IsUsingItem
+    {
+        get { return SelectedItemForUse != null; }
+    }
+
     void Start()
     {
         IsPaused = false;
@@ -74,6 +80,7 @@ public class InventoryManager : MonoBehaviour
 
     void Update()
     {
+        // T : 인벤토리 열기 / 닫기
         if (Input.GetKeyDown(KeyCode.T))
         {
             ToggleInventory();
@@ -83,6 +90,7 @@ public class InventoryManager : MonoBehaviour
         if (!isOpen)
             return;
 
+        // ESC : 이전 화면 또는 인벤토리 닫기
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (isItemMode)
@@ -99,9 +107,13 @@ public class InventoryManager : MonoBehaviour
         }
 
         if (isItemMode)
+        {
             HandleItemInput();
+        }
         else
+        {
             HandleMenuInput();
+        }
     }
 
     // 인벤토리 열기 / 닫기
@@ -116,10 +128,7 @@ public class InventoryManager : MonoBehaviour
     void OpenInventory()
     {
         if (inventoryPanel == null)
-        {
-            Debug.LogError("Inventory Panel이 연결되지 않았습니다.");
             return;
-        }
 
         isOpen = true;
         isItemMode = false;
@@ -127,10 +136,9 @@ public class InventoryManager : MonoBehaviour
         previousTimeScale = Time.timeScale;
 
         IsPaused = true;
+        Time.timeScale = 0f;
 
         inventoryPanel.SetActive(true);
-
-        Time.timeScale = 0f;
 
         menuIndex = 0;
 
@@ -176,8 +184,8 @@ public class InventoryManager : MonoBehaviour
             UpdateMenu();
         }
 
-        if (Input.GetKeyDown(KeyCode.Return) ||
-            Input.GetKeyDown(KeyCode.KeypadEnter))
+        // E : 메뉴 선택
+        if (Input.GetKeyDown(KeyCode.E))
         {
             SelectMenu();
         }
@@ -238,11 +246,57 @@ public class InventoryManager : MonoBehaviour
             RefreshItemList();
         }
 
+        // 왼쪽 방향키 : 메인 메뉴로 돌아가기
         if (Input.GetKeyDown(KeyCode.LeftArrow))
         {
             isItemMode = false;
             ShowMainMenu();
+            return;
         }
+
+        // Enter : 선택한 아이템 사용 모드 진입
+        if (Input.GetKeyDown(KeyCode.Return) ||
+            Input.GetKeyDown(KeyCode.KeypadEnter))
+        {
+            SelectItemForUse();
+        }
+    }
+
+    // 선택한 아이템 사용 대기
+    void SelectItemForUse()
+    {
+        if (items.Count == 0 || itemIndex >= items.Count)
+            return;
+
+        ItemData selectedItem = items[itemIndex].item;
+
+        if (selectedItem == null)
+            return;
+
+        SelectedItemForUse = selectedItem;
+
+        Debug.Log("사용 대기 아이템: " + selectedItem.itemName);
+
+        // 인벤토리 닫고 게임 재개
+        CloseInventory();
+    }
+
+    // 선택한 아이템 가져오기
+    public ItemData GetSelectedItemForUse()
+    {
+        return SelectedItemForUse;
+    }
+
+    // 아이템 사용 취소
+    public void CancelItemUse()
+    {
+        SelectedItemForUse = null;
+    }
+
+    // 아이템 사용 완료
+    public void CompleteItemUse()
+    {
+        SelectedItemForUse = null;
     }
 
     // 메인 메뉴 표시
@@ -275,8 +329,11 @@ public class InventoryManager : MonoBehaviour
 
         for (int i = 0; i < menuTexts.Length; i++)
         {
-            if (menuTexts[i] == null || i >= menuNames.Length)
+            if (menuTexts[i] == null)
                 continue;
+
+            if (i >= menuNames.Length)
+                break;
 
             menuTexts[i].text = menuNames[i];
 
@@ -298,29 +355,22 @@ public class InventoryManager : MonoBehaviour
         isItemMode = true;
         itemIndex = 0;
 
+        if (itemListPanel != null)
+            itemListPanel.SetActive(true);
+
+        if (itemInfoPanel != null)
+            itemInfoPanel.SetActive(false);
+
         if (statusText != null)
             statusText.text = "";
 
         if (items.Count > 0)
         {
-            if (itemListPanel != null)
-                itemListPanel.SetActive(true);
-
-            if (itemInfoPanel != null)
-                itemInfoPanel.SetActive(true);
-
             RefreshItemList();
         }
         else
         {
-            if (itemListPanel != null)
-                itemListPanel.SetActive(false);
-
-            if (itemInfoPanel != null)
-                itemInfoPanel.SetActive(true);
-
             ClearItemList();
-            ClearItemInfo();
 
             if (statusText != null)
                 statusText.text = "아이템이 없습니다.";
@@ -335,25 +385,8 @@ public class InventoryManager : MonoBehaviour
 
         for (int i = itemParent.childCount - 1; i >= 0; i--)
         {
-            GameObject child = itemParent.GetChild(i).gameObject;
-            Destroy(child);
+            Destroy(itemParent.GetChild(i).gameObject);
         }
-    }
-
-    // 아이템 설명 초기화
-    void ClearItemInfo()
-    {
-        if (detailIcon != null)
-        {
-            detailIcon.sprite = null;
-            detailIcon.enabled = false;
-        }
-
-        if (detailName != null)
-            detailName.text = "";
-
-        if (detailDescription != null)
-            detailDescription.text = "";
     }
 
     // 아이템 목록 갱신
@@ -375,39 +408,17 @@ public class InventoryManager : MonoBehaviour
 
         if (items.Count == 0)
         {
-            if (itemListPanel != null)
-                itemListPanel.SetActive(false);
-
             if (itemInfoPanel != null)
-                itemInfoPanel.SetActive(true);
-
-            ClearItemInfo();
-
-            if (statusText != null)
-                statusText.text = "아이템이 없습니다.";
+                itemInfoPanel.SetActive(false);
 
             return;
         }
 
-        if (itemListPanel != null)
-            itemListPanel.SetActive(true);
+        itemIndex = Mathf.Clamp(itemIndex, 0, items.Count - 1);
 
-        if (itemInfoPanel != null)
-            itemInfoPanel.SetActive(true);
-
-        itemIndex = Mathf.Clamp(
-            itemIndex,
-            0,
-            items.Count - 1
-        );
-
-        // 기존 레이아웃 계산
-        Canvas.ForceUpdateCanvases();
-
-        // 아이템 슬롯 생성
         for (int i = 0; i < items.Count; i++)
         {
-            if (items[i] == null || items[i].item == null)
+            if (items[i].item == null)
                 continue;
 
             GameObject slot = Instantiate(
@@ -416,13 +427,7 @@ public class InventoryManager : MonoBehaviour
                 false
             );
 
-            RectTransform rect =
-                slot.GetComponent<RectTransform>();
-
-            if (rect != null)
-            {
-                rect.localScale = Vector3.one;
-            }
+            slot.transform.localScale = Vector3.one;
 
             InventorySlotUI slotUI =
                 slot.GetComponent<InventorySlotUI>();
@@ -433,27 +438,20 @@ public class InventoryManager : MonoBehaviour
                     "ItemPrefab에 InventorySlotUI가 없습니다."
                 );
 
-                Destroy(slot);
                 continue;
             }
 
-            slotUI.Setup(
-                items[i],
-                i == itemIndex
-            );
+            slotUI.Setup(items[i], i == itemIndex);
         }
 
-        // 첫 번째 아이템 생성 시 레이아웃 즉시 갱신
         Canvas.ForceUpdateCanvases();
 
         RectTransform parentRect =
-            itemParent as RectTransform;
+            itemParent.GetComponent<RectTransform>();
 
         if (parentRect != null)
         {
-            LayoutRebuilder.ForceRebuildLayoutImmediate(
-                parentRect
-            );
+            LayoutRebuilder.ForceRebuildLayoutImmediate(parentRect);
         }
 
         ShowItemInfo();
@@ -465,19 +463,21 @@ public class InventoryManager : MonoBehaviour
     // 선택한 아이템 설명 표시
     void ShowItemInfo()
     {
-        if (!isItemMode ||
-            items.Count == 0 ||
-            itemIndex >= items.Count)
+        if (!isItemMode || items.Count == 0)
         {
-            ClearItemInfo();
+            if (itemInfoPanel != null)
+                itemInfoPanel.SetActive(false);
+
             return;
         }
 
         InventoryEntry entry = items[itemIndex];
 
-        if (entry == null || entry.item == null)
+        if (entry.item == null)
         {
-            ClearItemInfo();
+            if (itemInfoPanel != null)
+                itemInfoPanel.SetActive(false);
+
             return;
         }
 
@@ -486,13 +486,8 @@ public class InventoryManager : MonoBehaviour
 
         if (detailIcon != null)
         {
-            Sprite displayImage =
-                entry.item.detailImage != null
-                ? entry.item.detailImage
-                : entry.item.icon;
-
-            detailIcon.sprite = displayImage;
-            detailIcon.enabled = displayImage != null;
+            detailIcon.sprite = entry.item.icon;
+            detailIcon.enabled = entry.item.icon != null;
         }
 
         if (detailName != null)
@@ -541,7 +536,7 @@ public class InventoryManager : MonoBehaviour
 
         for (int i = 0; i < items.Count; i++)
         {
-            if (items[i] == null || items[i].item == null)
+            if (items[i].item == null)
                 continue;
 
             PlayerPrefs.SetString(
