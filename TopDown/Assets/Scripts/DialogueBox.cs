@@ -17,6 +17,7 @@ public class DialogueBox : MonoBehaviour
  private int index = 0;
  private bool choosing = false;
  public Image portraitImage;
+ public AudioSource nextSound;
  void Update()
  {
     if (Time.timeScale == 0f) { return; }
@@ -43,6 +44,7 @@ public class DialogueBox : MonoBehaviour
  }
  void ShowLine()
  {
+  nextSound.Play();
   nameText.text = current.lines[index].speaker;
   bodyText.text = current.lines[index].text;
   bool last = index == current.lines.Length - 1;
@@ -51,12 +53,17 @@ public class DialogueBox : MonoBehaviour
   portraitImage.gameObject.SetActive(face != null);
   if (last && current.choice1 != "") { ShowChoices(); }
  }
- void Next()
- {
-  index += 1;
-  if (index < current.lines.Length) { ShowLine(); }
-  else { Close(); }
- }
+void Next()
+{
+    index += 1;
+    if (index < current.lines.Length) { ShowLine(); }
+    else
+    {
+        Talk ended = current;
+        Close();
+        ended.onEnd.Invoke();
+    }
+}
  void ShowChoices()
  {
   choosing = true;

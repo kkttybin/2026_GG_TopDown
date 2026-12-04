@@ -7,8 +7,10 @@ public class SceneMove : MonoBehaviour
     {
         if (other.CompareTag("Player")) { Go(); }
     }
+    public bool resetData;
     public void Go()
     {
+        if (resetData) { GameData.Reset(); }
         Time.timeScale = 1f;
         SceneManager.LoadScene(sceneName);
     }
