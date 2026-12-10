@@ -1,4 +1,11 @@
+
 using UnityEngine;
+
+public enum ItemType
+{
+    Normal,
+    Heal
+}
 
 [CreateAssetMenu(fileName = "NewItem", menuName = "Inventory/Item")]
 public class ItemData : ScriptableObject
@@ -15,4 +22,10 @@ public class ItemData : ScriptableObject
 
     [Header("아이템 상세 이미지")]
     public Sprite detailImage;
+
+    [Header("아이템 종류")]
+    public ItemType itemType = ItemType.Normal;
+
+    [Header("회복량")]
+    public int healAmount = 30;
 }

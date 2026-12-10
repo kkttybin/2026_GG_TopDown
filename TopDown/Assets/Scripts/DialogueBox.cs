@@ -1,88 +1,265 @@
+
 using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
-using UnityEngine.UI;  
+using UnityEngine.UI;
+using System.Collections;
+
 public class DialogueBox : MonoBehaviour
 {
- public GameObject panel;
- public TMP_Text nameText;
- public TMP_Text bodyText;
- public GameObject choicePanel;
- public TMP_Text choiceText1;
- public TMP_Text choiceText2;
- public bool isOpen = false;
- public Talk nearTalk;
- public Door nearDoor;
- private Talk current;
- private int index = 0;
- private bool choosing = false;
- public Image portraitImage;
- public AudioSource nextSound;
- void Update()
- {
-    if (Time.timeScale == 0f) { return; }
-  Keyboard kb = Keyboard.current;
-  if (choosing)
-  {
-   if (kb.digit1Key.wasPressedThisFrame) { Choose(1); }
-   else if (kb.digit2Key.wasPressedThisFrame) { Choose(2); }
-  }
-  else if (kb.eKey.wasPressedThisFrame)
-  {
-   if (isOpen) { Next(); }
-   else if (nearTalk != null) { Open(nearTalk); }
-   else if (nearDoor != null) { nearDoor.Use(); } 
-  }
- }
- public void Open(Talk talk)
- {
-  current = talk;
-  index = 0;
-  isOpen = true;
-  panel.SetActive(true);
-  ShowLine();
- }
- void ShowLine()
- {
-  nextSound.Play();
-  nameText.text = current.lines[index].speaker;
-  bodyText.text = current.lines[index].text;
-  bool last = index == current.lines.Length - 1;
-  Sprite face = current.lines[index].portrait;
-  portraitImage.sprite = face;
-  portraitImage.gameObject.SetActive(face != null);
-  if (last && current.choice1 != "") { ShowChoices(); }
- }
-void Next()
-{
-    index += 1;
-    if (index < current.lines.Length) { ShowLine(); }
-    else
+    [Header("대화창")]
+    public GameObject panel;
+    public TMP_Text nameText;
+    public TMP_Text bodyText;
+
+    [Header("선택지")]
+    public GameObject choicePanel;
+    public TMP_Text choiceText1;
+    public TMP_Text choiceText2;
+
+    [Header("선택 표시")]
+    public Color selectedColor = Color.yellow;
+    public Color normalColor = Color.white;
+
+    private const string SelectionMark = "\u25B6 ";
+    private const string EmptyMark = "　";
+
+    [Header("초상화")]
+    public Image portraitImage;
+
+    [Header("사운드")]
+    public AudioSource nextSound;
+    public AudioSource typingSound;
+
+    [Header("타이핑 설정")]
+    public float typingSpeed = 0.05f;
+
+    [Header("상태")]
+    public bool isOpen = false;
+    public Talk nearTalk;
+    public Door nearDoor;
+
+    private Talk current;
+    private int index = 0;
+    private bool choosing = false;
+    private int selectedChoice = 1;
+    private bool isTyping = false;
+
+    private Coroutine typingCoroutine;
+
+    void Update()
     {
-        Talk ended = current;
-        Close();
-        ended.onEnd.Invoke();
+        if (Keyboard.current == null)
+            return;
+
+        if (isOpen)
+        {
+            if (choosing)
+            {
+                if (Keyboard.current.upArrowKey.wasPressedThisFrame ||
+                    Keyboard.current.downArrowKey.wasPressedThisFrame)
+                {
+                    ChangeSelection();
+                }
+
+                if (Keyboard.current.eKey.wasPressedThisFrame)
+                {
+                    Choose(selectedChoice);
+                }
+
+                return;
+            }
+
+            if (Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                if (isTyping)
+                {
+                    FinishTyping();
+                }
+                else
+                {
+                    NextLine();
+                }
+            }
+
+            return;
+        }
+
+        if (Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            if (nearTalk != null)
+            {
+                nearTalk.Say();
+            }
+            else if (nearDoor != null)
+            {
+                nearDoor.Use();
+            }
+        }
     }
-}
- void ShowChoices()
- {
-  choosing = true;
-  choiceText1.text = "1. " + current.choice1;
-  choiceText2.text = "2. " + current.choice2;
-  choicePanel.SetActive(true);
- }
- void Choose(int number)
- {
-  Talk chosen = current;
-  Close();
-  if (number == 1) { chosen.onChoice1.Invoke(); }
-  else { chosen.onChoice2.Invoke(); }
- }
- void Close()
- {
-  choosing = false;
-  isOpen = false;
-  panel.SetActive(false);
-  choicePanel.SetActive(false);
- }
+
+    public void Open(Talk talk)
+    {
+        current = talk;
+        index = 0;
+
+        isOpen = true;
+        choosing = false;
+
+        panel.SetActive(true);
+        choicePanel.SetActive(false);
+
+        NextLine();
+    }
+
+    void NextLine()
+    {
+        if (current == null)
+            return;
+
+        if (index >= current.lines.Length)
+        {
+            if (!string.IsNullOrEmpty(current.choice1))
+            {
+                ShowChoices();
+            }
+            else
+            {
+                Close();
+            }
+
+            return;
+        }
+
+        DialogueLine line = current.lines[index];
+
+        if (nameText != null)
+            nameText.text = line.speaker;
+
+        if (portraitImage != null)
+            portraitImage.sprite = line.portrait;
+
+        if (typingCoroutine != null)
+            StopCoroutine(typingCoroutine);
+
+        typingCoroutine = StartCoroutine(TypeText(line.text));
+
+        index++;
+
+        if (nextSound != null)
+            nextSound.Play();
+    }
+
+    IEnumerator TypeText(string message)
+    {
+        isTyping = true;
+        bodyText.text = "";
+
+        foreach (char letter in message)
+        {
+            bodyText.text += letter;
+
+            if (typingSound != null &&
+                typingSound.clip != null &&
+                !char.IsWhiteSpace(letter))
+            {
+                typingSound.PlayOneShot(typingSound.clip);
+            }
+
+            yield return new WaitForSeconds(typingSpeed);
+        }
+
+        isTyping = false;
+        typingCoroutine = null;
+    }
+
+    void FinishTyping()
+    {
+        if (typingCoroutine != null)
+        {
+            StopCoroutine(typingCoroutine);
+            typingCoroutine = null;
+        }
+
+        DialogueLine line = current.lines[index - 1];
+
+        bodyText.text = line.text;
+        isTyping = false;
+    }
+
+    void ShowChoices()
+    {
+        choosing = true;
+        selectedChoice = 1;
+
+        choicePanel.SetActive(true);
+
+        UpdateSelection();
+    }
+
+    void ChangeSelection()
+    {
+        selectedChoice = selectedChoice == 1 ? 2 : 1;
+
+        UpdateSelection();
+    }
+
+    void UpdateSelection()
+    {
+        if (selectedChoice == 1)
+        {
+            choiceText1.text = SelectionMark + current.choice1;
+            choiceText1.color = selectedColor;
+
+            choiceText2.text = EmptyMark + current.choice2;
+            choiceText2.color = normalColor;
+        }
+        else
+        {
+            choiceText1.text = EmptyMark + current.choice1;
+            choiceText1.color = normalColor;
+
+            choiceText2.text = SelectionMark + current.choice2;
+            choiceText2.color = selectedColor;
+        }
+    }
+
+    void Choose(int choice)
+    {
+        choosing = false;
+        choicePanel.SetActive(false);
+
+        if (choice == 1)
+        {
+            current.onChoice1.Invoke();
+        }
+        else
+        {
+            current.onChoice2.Invoke();
+        }
+
+        Close();
+    }
+
+    public void Close()
+    {
+        isOpen = false;
+        choosing = false;
+
+        if (typingCoroutine != null)
+        {
+            StopCoroutine(typingCoroutine);
+            typingCoroutine = null;
+        }
+
+        isTyping = false;
+
+        panel.SetActive(false);
+        choicePanel.SetActive(false);
+
+        if (current != null)
+            current.onEnd.Invoke();
+
+        current = null;
+    }
 }

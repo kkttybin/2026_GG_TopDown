@@ -32,6 +32,11 @@ public class InventoryManager : MonoBehaviour
     public TMP_Text detailName;
     public TMP_Text detailDescription;
 
+    [Header("아이템 명령창")]
+    public GameObject itemCommandPanel;
+    public TMP_Text useText;
+    public TMP_Text cancelText;
+
     [Header("안내 메시지")]
     public TMP_Text statusText;
 
@@ -41,17 +46,20 @@ public class InventoryManager : MonoBehaviour
     [Header("아이템 데이터")]
     public ItemData[] allItems;
 
-    public List<InventoryEntry> items = new List<InventoryEntry>();
+    public List<InventoryEntry> items =
+        new List<InventoryEntry>();
 
     private int menuIndex = 0;
     private int itemIndex = 0;
+    private int commandIndex = 0;
 
     private bool isOpen = false;
     private bool isItemMode = false;
+    private bool isCommandMode = false;
 
     private float previousTimeScale = 1f;
 
-    // 사용 대기 중인 아이템
+    // 아이템 사용 대기
     public ItemData SelectedItemForUse { get; private set; }
 
     public bool IsUsingItem
@@ -72,6 +80,9 @@ public class InventoryManager : MonoBehaviour
         if (itemInfoPanel != null)
             itemInfoPanel.SetActive(false);
 
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(false);
+
         if (statusText != null)
             statusText.text = "";
 
@@ -90,10 +101,14 @@ public class InventoryManager : MonoBehaviour
         if (!isOpen)
             return;
 
-        // ESC : 이전 화면 또는 인벤토리 닫기
+        // ESC : 이전 화면으로 이동
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (isItemMode)
+            if (isCommandMode)
+            {
+                CloseCommandPanel();
+            }
+            else if (isItemMode)
             {
                 isItemMode = false;
                 ShowMainMenu();
@@ -106,7 +121,11 @@ public class InventoryManager : MonoBehaviour
             return;
         }
 
-        if (isItemMode)
+        if (isCommandMode)
+        {
+            HandleCommandInput();
+        }
+        else if (isItemMode)
         {
             HandleItemInput();
         }
@@ -132,6 +151,7 @@ public class InventoryManager : MonoBehaviour
 
         isOpen = true;
         isItemMode = false;
+        isCommandMode = false;
 
         previousTimeScale = Time.timeScale;
 
@@ -149,9 +169,13 @@ public class InventoryManager : MonoBehaviour
     {
         isOpen = false;
         isItemMode = false;
+        isCommandMode = false;
 
         if (inventoryPanel != null)
             inventoryPanel.SetActive(false);
+
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(false);
 
         IsPaused = false;
 
@@ -184,7 +208,6 @@ public class InventoryManager : MonoBehaviour
             UpdateMenu();
         }
 
-        // E : 메뉴 선택
         if (Input.GetKeyDown(KeyCode.E))
         {
             SelectMenu();
@@ -246,7 +269,7 @@ public class InventoryManager : MonoBehaviour
             RefreshItemList();
         }
 
-        // 왼쪽 방향키 : 메인 메뉴로 돌아가기
+        // 왼쪽 방향키 : 메인 메뉴로
         if (Input.GetKeyDown(KeyCode.LeftArrow))
         {
             isItemMode = false;
@@ -254,18 +277,131 @@ public class InventoryManager : MonoBehaviour
             return;
         }
 
-        // Enter : 선택한 아이템 사용 모드 진입
-        if (Input.GetKeyDown(KeyCode.Return) ||
-            Input.GetKeyDown(KeyCode.KeypadEnter))
+        // E : 아이템 명령창 열기
+        if (Input.GetKeyDown(KeyCode.E))
         {
-            SelectItemForUse();
+            OpenCommandPanel();
         }
     }
 
-    // 선택한 아이템 사용 대기
-    void SelectItemForUse()
+    // 명령창 열기
+    void OpenCommandPanel()
     {
-        if (items.Count == 0 || itemIndex >= items.Count)
+        if (items.Count == 0 ||
+            itemIndex >= items.Count)
+            return;
+
+        if (items[itemIndex].item == null)
+            return;
+
+        isCommandMode = true;
+        commandIndex = 0;
+
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(true);
+
+        if (statusText != null)
+            statusText.text = "";
+
+        UpdateCommandMenu();
+    }
+
+    // 명령창 닫기
+    void CloseCommandPanel()
+    {
+        isCommandMode = false;
+
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(false);
+
+        if (statusText != null)
+            statusText.text = "";
+
+        RefreshItemList();
+    }
+
+    // 명령창 이동
+    void HandleCommandInput()
+    {
+        if (Input.GetKeyDown(KeyCode.UpArrow))
+        {
+            commandIndex--;
+
+            if (commandIndex < 0)
+                commandIndex = 1;
+
+            UpdateCommandMenu();
+        }
+
+        if (Input.GetKeyDown(KeyCode.DownArrow))
+        {
+            commandIndex++;
+
+            if (commandIndex > 1)
+                commandIndex = 0;
+
+            UpdateCommandMenu();
+        }
+
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            SelectCommand();
+        }
+    }
+
+    // 명령창 글자 갱신
+    void UpdateCommandMenu()
+    {
+        TMP_Text[] texts =
+        {
+            useText,
+            cancelText
+        };
+
+        string[] names =
+        {
+            "사용하기",
+            "취소"
+        };
+
+        for (int i = 0; i < texts.Length; i++)
+        {
+            if (texts[i] == null)
+                continue;
+
+            if (i == commandIndex)
+            {
+                texts[i].text = "▶ " + names[i];
+                texts[i].color = Color.yellow;
+            }
+            else
+            {
+                texts[i].text = names[i];
+                texts[i].color = Color.white;
+            }
+        }
+    }
+
+    // 명령 선택
+    void SelectCommand()
+    {
+        switch (commandIndex)
+        {
+            case 0:
+                UseSelectedItem();
+                break;
+
+            case 1:
+                CloseCommandPanel();
+                break;
+        }
+    }
+
+    // 선택한 아이템 사용
+    void UseSelectedItem()
+    {
+        if (items.Count == 0 ||
+            itemIndex >= items.Count)
             return;
 
         ItemData selectedItem = items[itemIndex].item;
@@ -273,30 +409,75 @@ public class InventoryManager : MonoBehaviour
         if (selectedItem == null)
             return;
 
-        SelectedItemForUse = selectedItem;
+        // 회복 아이템
+        if (selectedItem.itemType == ItemType.Heal)
+        {
+            if (GameData.hp >= GameData.maxHp)
+            {
+                if (statusText != null)
+                    statusText.text = "체력이 이미 가득 찼습니다.";
 
-        Debug.Log("사용 대기 아이템: " + selectedItem.itemName);
+                return;
+            }
 
-        // 인벤토리 닫고 게임 재개
-        CloseInventory();
+            int beforeHp = GameData.hp;
+
+            GameData.hp = Mathf.Min(
+                GameData.hp + Mathf.Max(0, selectedItem.healAmount),
+                GameData.maxHp
+            );
+
+            int recoveredHp = GameData.hp - beforeHp;
+
+            if (recoveredHp <= 0)
+            {
+                if (statusText != null)
+                    statusText.text = "체력을 회복할 수 없습니다.";
+
+                return;
+            }
+
+            RemoveSelectedItem();
+
+            if (statusText != null)
+                statusText.text =
+                    "체력을 " + recoveredHp + " 회복했습니다!";
+
+            Debug.Log("체력 회복: " + recoveredHp);
+        }
+        else
+        {
+            if (statusText != null)
+                statusText.text = "사용할 수 없는 아이템입니다.";
+
+            return;
+        }
+
+        FinishItemAction();
     }
 
-    // 선택한 아이템 가져오기
-    public ItemData GetSelectedItemForUse()
+    // 선택한 아이템 삭제
+    void RemoveSelectedItem()
     {
-        return SelectedItemForUse;
-    }
+        if (itemIndex < 0 ||
+            itemIndex >= items.Count)
+            return;
 
-    // 아이템 사용 취소
-    public void CancelItemUse()
-    {
-        SelectedItemForUse = null;
+        items.RemoveAt(itemIndex);
+
+        if (itemIndex >= items.Count)
+            itemIndex = Mathf.Max(0, items.Count - 1);
     }
 
     // 아이템 사용 완료
-    public void CompleteItemUse()
+    void FinishItemAction()
     {
-        SelectedItemForUse = null;
+        isCommandMode = false;
+
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(false);
+
+        RefreshItemList();
     }
 
     // 메인 메뉴 표시
@@ -307,6 +488,9 @@ public class InventoryManager : MonoBehaviour
 
         if (itemInfoPanel != null)
             itemInfoPanel.SetActive(false);
+
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(false);
 
         if (statusText != null)
             statusText.text = "";
@@ -353,6 +537,7 @@ public class InventoryManager : MonoBehaviour
     void OpenItemList()
     {
         isItemMode = true;
+        isCommandMode = false;
         itemIndex = 0;
 
         if (itemListPanel != null)
@@ -360,6 +545,9 @@ public class InventoryManager : MonoBehaviour
 
         if (itemInfoPanel != null)
             itemInfoPanel.SetActive(false);
+
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(false);
 
         if (statusText != null)
             statusText.text = "";
@@ -414,7 +602,9 @@ public class InventoryManager : MonoBehaviour
             return;
         }
 
-        itemIndex = Mathf.Clamp(itemIndex, 0, items.Count - 1);
+        itemIndex = Mathf.Clamp(
+            itemIndex, 0, items.Count - 1
+        );
 
         for (int i = 0; i < items.Count; i++)
         {
@@ -456,8 +646,7 @@ public class InventoryManager : MonoBehaviour
 
         ShowItemInfo();
 
-        if (statusText != null)
-            statusText.text = "";
+        // 안내 메시지를 여기서 지우지 않음
     }
 
     // 선택한 아이템 설명 표시
@@ -513,7 +702,7 @@ public class InventoryManager : MonoBehaviour
 
         Debug.Log("아이템 획득: " + item.itemName);
 
-        if (isOpen && isItemMode)
+        if (isOpen && isItemMode && !isCommandMode)
         {
             itemIndex = items.Count - 1;
 
@@ -549,5 +738,21 @@ public class InventoryManager : MonoBehaviour
 
         if (statusText != null)
             statusText.text = "저장되었습니다!";
+    }
+
+    // 기존 아이템 사용 대기 기능 유지
+    public ItemData GetSelectedItemForUse()
+    {
+        return SelectedItemForUse;
+    }
+
+    public void CancelItemUse()
+    {
+        SelectedItemForUse = null;
+    }
+
+    public void CompleteItemUse()
+    {
+        SelectedItemForUse = null;
     }
 }
