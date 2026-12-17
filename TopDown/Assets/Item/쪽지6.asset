@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 515aa7146f8861d43a8451412720d7a2, type: 3}
+  m_Name: "\uCABD\uC9C06"
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "\uCC22\uC5B4\uC9C4 \uC77C\uAE30\uC7A56"
+  description: "1975\uB144 12\uC6D4 OO\uC77C\r\n\uB09C \uC774\uC81C \uC808\uCE5C\uC774
+    \uB450\uB824\uC6CC\uC9C0\uAE30 \uC2DC\uC791\uD588\uB2E4..."
+  icon: {fileID: -2030226428, guid: 5ef2c4ae9073eae46bade1509cd8c10a, type: 3}
+  detailImage: {fileID: -2030226428, guid: 5ef2c4ae9073eae46bade1509cd8c10a, type: 3}
+  itemType: 0
+  healAmount: 30
+  keyType: 0
+  isDiary: 1
+  diaryText: "1975\uB144 12\uC6D4 OO\uC77C\r\n\uB09C \uC774\uC81C \uC808\uCE5C\uC774
+    \uB450\uB824\uC6CC\uC9C0\uAE30 \uC2DC\uC791\uD588\uB2E4.. \uB0B4 \uC77C\uAE30\uC7A5\uB3C4
+    \uBCF4\uBA74 \uC5B4\uB5A1\uD558\uC9C0??? \uADFC\uB370 \uB098\uD55C\uD14C \uCE5C\uAD6C\uAC00
+    \uC788\uC5C8\uB098..? \uC544\uB2C8\uC600\uB2E4 \uB09C \uC774\uC81C \uAECF \uD63C\uC790\uC600\uB2E4!
+    \uADF8\uB7FC \uC8FD\uC740 \uC0AC\uB78C\uB4E4\uC740 \uC808\uCE5C\uC774 \uC8FD\uC778\uAC74\uB370
+    \uC808\uCE5C\uC740 \uC5C6\uB2E4 \uADF8\uB807\uBA74 \uBAA8\uB4E0 \uC6D0\uC778\uC740
+    \uB098\uC600\uB2E4 \uBE68\uB9AC \uB3CC\uB824\uB098\uC57C\uD574! \uBB34\uC2A8
+    \uC77C\uC774 \uC788\uC5B4\uB3C4... \uBA38\uB9AC\uAC00 \uAE68\uC9C8 \uAC83\uAC19\uB2E4
+    \uC5B4\uCA4C\uBA74 \uC5B4\uBA38\uB2C8\uB3C4... (\uADF8\uB4A4\uB294 \uC54C\uC544\uBCFC
+    \uC218\uAC00 \uC5C6\uB2E4)"

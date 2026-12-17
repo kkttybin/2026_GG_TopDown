@@ -21,7 +21,7 @@ public class DialogueBox : MonoBehaviour
     public Color selectedColor = Color.yellow;
     public Color normalColor = Color.white;
 
-    private const string SelectionMark = "\u25B6 ";
+    private const string SelectionMark = "▶ ";
     private const string EmptyMark = "　";
 
     [Header("초상화")]
@@ -33,6 +33,9 @@ public class DialogueBox : MonoBehaviour
 
     [Header("타이핑 설정")]
     public float typingSpeed = 0.05f;
+
+    [Header("글리치 효과")]
+    public GlitchEffect glitchEffect;
 
     [Header("상태")]
     public bool isOpen = false;
@@ -100,6 +103,9 @@ public class DialogueBox : MonoBehaviour
 
     public void Open(Talk talk)
     {
+        if (talk == null || isOpen)
+            return;
+
         current = talk;
         index = 0;
 
@@ -137,10 +143,26 @@ public class DialogueBox : MonoBehaviour
             nameText.text = line.speaker;
 
         if (portraitImage != null)
+        {
             portraitImage.sprite = line.portrait;
+            portraitImage.enabled = line.portrait != null;
+        }
 
         if (typingCoroutine != null)
+        {
             StopCoroutine(typingCoroutine);
+            typingCoroutine = null;
+        }
+
+        if (glitchEffect != null)
+        {
+            float duration = Mathf.Max(
+                0.8f,
+                line.text.Length * typingSpeed
+            );
+
+            glitchEffect.PlayEffect(duration);
+        }
 
         typingCoroutine = StartCoroutine(TypeText(line.text));
 
@@ -180,6 +202,9 @@ public class DialogueBox : MonoBehaviour
             StopCoroutine(typingCoroutine);
             typingCoroutine = null;
         }
+
+        if (current == null || index <= 0)
+            return;
 
         DialogueLine line = current.lines[index - 1];
 
@@ -243,8 +268,14 @@ public class DialogueBox : MonoBehaviour
 
     public void Close()
     {
+        if (current == null)
+            return;
+
+        Talk finishedTalk = current;
+
         isOpen = false;
         choosing = false;
+        isTyping = false;
 
         if (typingCoroutine != null)
         {
@@ -252,14 +283,15 @@ public class DialogueBox : MonoBehaviour
             typingCoroutine = null;
         }
 
-        isTyping = false;
+        if (glitchEffect != null)
+            glitchEffect.StopEffect();
 
         panel.SetActive(false);
         choicePanel.SetActive(false);
 
-        if (current != null)
-            current.onEnd.Invoke();
-
         current = null;
+
+        // 대화 종료 및 아이템 보상 실행
+        finishedTalk.FinishDialogue();
     }
 }

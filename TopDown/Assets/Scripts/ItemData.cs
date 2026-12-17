@@ -4,7 +4,18 @@ using UnityEngine;
 public enum ItemType
 {
     Normal,
-    Heal
+    Heal,
+    Key
+}
+
+public enum KeyType
+{
+    None,
+    Normal,
+    Red,
+    Blue,
+    Gold,
+    Black
 }
 
 [CreateAssetMenu(fileName = "NewItem", menuName = "Inventory/Item")]
@@ -28,4 +39,13 @@ public class ItemData : ScriptableObject
 
     [Header("회복량")]
     public int healAmount = 30;
+
+    [Header("열쇠 종류")]
+    public KeyType keyType = KeyType.None;
+
+    [Header("일기장 설정")]
+    public bool isDiary = false;
+
+    [TextArea(5, 15)]
+    public string diaryText;
 }

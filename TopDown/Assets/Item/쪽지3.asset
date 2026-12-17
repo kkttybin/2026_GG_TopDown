@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 515aa7146f8861d43a8451412720d7a2, type: 3}
+  m_Name: "\uCABD\uC9C03"
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "\uCC22\uC5B4\uC9C4 \uC77C\uAE30\uC7A53"
+  description: "1972\uB144 12\uC6D4 OO\uC77C\r\n\uC624\uB298\uC740 \uD615\uC774 \uC0AC\uB77C\uC84C\uB2E4!
+    \uB4DC\uB514\uC5B4 \uB0B4\uAC00 \uCCAB\uC9F8\uC774\uB2E4..."
+  icon: {fileID: -2030226428, guid: 5ef2c4ae9073eae46bade1509cd8c10a, type: 3}
+  detailImage: {fileID: -2030226428, guid: 5ef2c4ae9073eae46bade1509cd8c10a, type: 3}
+  itemType: 0
+  healAmount: 30
+  keyType: 0
+  isDiary: 1
+  diaryText: "1972\uB144 12\uC6D4 OO\uC77C\r\n\uC624\uB298\uC740 \uD615\uC774 \uC0AC\uB77C\uC84C\uB2E4!
+    \uB4DC\uB514\uC5B4 \uB0B4\uAC00 \uCCAB\uC9F8\uC774\uB2E4. \uC5B4\uBA38\uB2C8\uB294
+    \uB098\uB54C\uBB38\uC5D0 \uC8FD\uC5C8\uB2E4\uACE0 \uD588\uB2E4.. \uB098\uB9CC
+    \uC5C6\uC5C8\uC73C\uBA74 \uD615\uC740 \uB354 \uD589\uBCF5\uD588\uB2E4\uACE0 \uB0B4\uAC00
+    \uD615\uC5D0\uAC8C \uC800\uC8FC\uB97C \uB0B4\uB838\uB2E4\uACE0\uD588\uB2E4..
+    \uB0B4\uAC00 \uC548\uADF8\uB7AC\uB294\uB370.. \uB0B4\uAC00 \uCCAB\uC9F8\uAC00
+    \uB418\uBA74 \uC5B4\uBA38\uB2C8\uB294 \uB098\uB9CC \uCC59\uACA8\uC8FC\uACE0 \uC608\uBED0\uD574\uC904\uC8FC
+    \uC54C\uC558\uB2E4.. \uADFC\uB370 \uC65C\uC774\uB9AC \uC2AC\uD37C\uD558\uB294
+    \uAC83\uC77C\uAE4C? \uB0A0 \uC608\uBED0\uD574\uC8FC\uAE30 \uC2EB\uC740\uAC78\uAE4C?
+    \uB098\uC5D0\uAC8C \uC774\uC81C \uD589\uBCF5\uD558\uB0D0\uACE0 \uBB3C\uC5C8\uB2E4.
+    \uCC98\uC74C \uC18C\uC2DD\uC744 \uB4E3\uACE0 \uC88B\uC558\uC9C0\uB9CC \uC0DD\uAC01\uBCF4\uB2E4
+    \uAE30\uC058\uC9C4 \uC54A\uB2E4\uACE0 \uD588\uB2E4. \uC808\uCE5C\uC740 \uB098\uC5D0\uAC8C
+    \uBB34\uC11C\uC6B4 \uB208\uBE5B\uC73C\uB85C \uB098\uC5D0\uAC8C \uC65C \uC2EB\uC740\uC9C0
+    \uBAA8\uB974\uACA0\uB2E4\uACE0 \uD588\uB2E4. \uADFC\uB370 \uB0B4\uAC00 \uC808\uCE5C\uC5D0\uAC8C
+    \uD615\uC774 \uC8FD\uC5C8\uB2E4\uACE0 \uB9D0\uC744 \uD588\uB358\uAC00?"

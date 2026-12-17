@@ -15,6 +15,10 @@ public class InventoryManager : MonoBehaviour
 
     public static bool IsPaused = false;
 
+    // 씬 이동 중 유지할 아이템 데이터
+    private static List<ItemData> savedItems = new List<ItemData>();
+    private static bool inventoryInitialized = false;
+
     [Header("인벤토리 창")]
     public GameObject inventoryPanel;
 
@@ -34,8 +38,13 @@ public class InventoryManager : MonoBehaviour
 
     [Header("아이템 명령창")]
     public GameObject itemCommandPanel;
+    public TMP_Text detailText;
     public TMP_Text useText;
     public TMP_Text cancelText;
+
+    [Header("일기장 패널")]
+    public GameObject diaryPanel;
+    public TMP_Text diaryContentText;
 
     [Header("안내 메시지")]
     public TMP_Text statusText;
@@ -46,8 +55,7 @@ public class InventoryManager : MonoBehaviour
     [Header("아이템 데이터")]
     public ItemData[] allItems;
 
-    public List<InventoryEntry> items =
-        new List<InventoryEntry>();
+    public List<InventoryEntry> items = new List<InventoryEntry>();
 
     private int menuIndex = 0;
     private int itemIndex = 0;
@@ -56,15 +64,47 @@ public class InventoryManager : MonoBehaviour
     private bool isOpen = false;
     private bool isItemMode = false;
     private bool isCommandMode = false;
+    private bool isDiaryMode = false;
 
     private float previousTimeScale = 1f;
 
-    // 아이템 사용 대기
     public ItemData SelectedItemForUse { get; private set; }
 
     public bool IsUsingItem
     {
         get { return SelectedItemForUse != null; }
+    }
+
+    // 씬이 바뀌어도 인벤토리 복원
+    void Awake()
+    {
+        if (inventoryInitialized)
+        {
+            items.Clear();
+
+            foreach (ItemData item in savedItems)
+            {
+                if (item != null)
+                {
+                    items.Add(new InventoryEntry
+                    {
+                        item = item
+                    });
+                }
+            }
+        }
+        else
+        {
+            savedItems.Clear();
+
+            foreach (InventoryEntry entry in items)
+            {
+                if (entry.item != null)
+                    savedItems.Add(entry.item);
+            }
+
+            inventoryInitialized = true;
+        }
     }
 
     void Start()
@@ -83,6 +123,9 @@ public class InventoryManager : MonoBehaviour
         if (itemCommandPanel != null)
             itemCommandPanel.SetActive(false);
 
+        if (diaryPanel != null)
+            diaryPanel.SetActive(false);
+
         if (statusText != null)
             statusText.text = "";
 
@@ -91,7 +134,6 @@ public class InventoryManager : MonoBehaviour
 
     void Update()
     {
-        // T : 인벤토리 열기 / 닫기
         if (Input.GetKeyDown(KeyCode.T))
         {
             ToggleInventory();
@@ -101,27 +143,29 @@ public class InventoryManager : MonoBehaviour
         if (!isOpen)
             return;
 
-        // ESC : 이전 화면으로 이동
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (isCommandMode)
-            {
+            if (isDiaryMode)
+                CloseDiary();
+            else if (isCommandMode)
                 CloseCommandPanel();
-            }
             else if (isItemMode)
             {
                 isItemMode = false;
                 ShowMainMenu();
             }
             else
-            {
                 CloseInventory();
-            }
 
             return;
         }
 
-        if (isCommandMode)
+        if (isDiaryMode)
+        {
+            if (Input.GetKeyDown(KeyCode.E))
+                CloseDiary();
+        }
+        else if (isCommandMode)
         {
             HandleCommandInput();
         }
@@ -147,11 +191,15 @@ public class InventoryManager : MonoBehaviour
     void OpenInventory()
     {
         if (inventoryPanel == null)
+        {
+            Debug.LogError("Inventory Panel이 연결되지 않았습니다!");
             return;
+        }
 
         isOpen = true;
         isItemMode = false;
         isCommandMode = false;
+        isDiaryMode = false;
 
         previousTimeScale = Time.timeScale;
 
@@ -163,6 +211,8 @@ public class InventoryManager : MonoBehaviour
         menuIndex = 0;
 
         ShowMainMenu();
+
+        Debug.Log("인벤토리 열림");
     }
 
     void CloseInventory()
@@ -170,6 +220,7 @@ public class InventoryManager : MonoBehaviour
         isOpen = false;
         isItemMode = false;
         isCommandMode = false;
+        isDiaryMode = false;
 
         if (inventoryPanel != null)
             inventoryPanel.SetActive(false);
@@ -177,9 +228,13 @@ public class InventoryManager : MonoBehaviour
         if (itemCommandPanel != null)
             itemCommandPanel.SetActive(false);
 
-        IsPaused = false;
+        if (diaryPanel != null)
+            diaryPanel.SetActive(false);
 
+        IsPaused = false;
         Time.timeScale = previousTimeScale;
+
+        Debug.Log("인벤토리 닫힘");
     }
 
     // 왼쪽 메뉴 이동
@@ -209,12 +264,9 @@ public class InventoryManager : MonoBehaviour
         }
 
         if (Input.GetKeyDown(KeyCode.E))
-        {
             SelectMenu();
-        }
     }
 
-    // 메뉴 선택
     void SelectMenu()
     {
         switch (menuIndex)
@@ -269,7 +321,6 @@ public class InventoryManager : MonoBehaviour
             RefreshItemList();
         }
 
-        // 왼쪽 방향키 : 메인 메뉴로
         if (Input.GetKeyDown(KeyCode.LeftArrow))
         {
             isItemMode = false;
@@ -277,17 +328,15 @@ public class InventoryManager : MonoBehaviour
             return;
         }
 
-        // E : 아이템 명령창 열기
         if (Input.GetKeyDown(KeyCode.E))
-        {
             OpenCommandPanel();
-        }
     }
 
     // 명령창 열기
     void OpenCommandPanel()
     {
         if (items.Count == 0 ||
+            itemIndex < 0 ||
             itemIndex >= items.Count)
             return;
 
@@ -295,10 +344,14 @@ public class InventoryManager : MonoBehaviour
             return;
 
         isCommandMode = true;
+        isDiaryMode = false;
         commandIndex = 0;
 
         if (itemCommandPanel != null)
             itemCommandPanel.SetActive(true);
+
+        if (diaryPanel != null)
+            diaryPanel.SetActive(false);
 
         if (statusText != null)
             statusText.text = "";
@@ -306,13 +359,15 @@ public class InventoryManager : MonoBehaviour
         UpdateCommandMenu();
     }
 
-    // 명령창 닫기
     void CloseCommandPanel()
     {
         isCommandMode = false;
 
         if (itemCommandPanel != null)
             itemCommandPanel.SetActive(false);
+
+        if (diaryPanel != null)
+            diaryPanel.SetActive(false);
 
         if (statusText != null)
             statusText.text = "";
@@ -323,84 +378,8 @@ public class InventoryManager : MonoBehaviour
     // 명령창 이동
     void HandleCommandInput()
     {
-        if (Input.GetKeyDown(KeyCode.UpArrow))
-        {
-            commandIndex--;
-
-            if (commandIndex < 0)
-                commandIndex = 1;
-
-            UpdateCommandMenu();
-        }
-
-        if (Input.GetKeyDown(KeyCode.DownArrow))
-        {
-            commandIndex++;
-
-            if (commandIndex > 1)
-                commandIndex = 0;
-
-            UpdateCommandMenu();
-        }
-
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            SelectCommand();
-        }
-    }
-
-    // 명령창 글자 갱신
-    void UpdateCommandMenu()
-    {
-        TMP_Text[] texts =
-        {
-            useText,
-            cancelText
-        };
-
-        string[] names =
-        {
-            "사용하기",
-            "취소"
-        };
-
-        for (int i = 0; i < texts.Length; i++)
-        {
-            if (texts[i] == null)
-                continue;
-
-            if (i == commandIndex)
-            {
-                texts[i].text = "▶ " + names[i];
-                texts[i].color = Color.yellow;
-            }
-            else
-            {
-                texts[i].text = names[i];
-                texts[i].color = Color.white;
-            }
-        }
-    }
-
-    // 명령 선택
-    void SelectCommand()
-    {
-        switch (commandIndex)
-        {
-            case 0:
-                UseSelectedItem();
-                break;
-
-            case 1:
-                CloseCommandPanel();
-                break;
-        }
-    }
-
-    // 선택한 아이템 사용
-    void UseSelectedItem()
-    {
         if (items.Count == 0 ||
+            itemIndex < 0 ||
             itemIndex >= items.Count)
             return;
 
@@ -409,7 +388,191 @@ public class InventoryManager : MonoBehaviour
         if (selectedItem == null)
             return;
 
-        // 회복 아이템
+        int commandCount = selectedItem.isDiary ? 3 : 2;
+
+        if (Input.GetKeyDown(KeyCode.UpArrow))
+        {
+            commandIndex--;
+
+            if (commandIndex < 0)
+                commandIndex = commandCount - 1;
+
+            UpdateCommandMenu();
+        }
+
+        if (Input.GetKeyDown(KeyCode.DownArrow))
+        {
+            commandIndex++;
+
+            if (commandIndex >= commandCount)
+                commandIndex = 0;
+
+            UpdateCommandMenu();
+        }
+
+        if (Input.GetKeyDown(KeyCode.E))
+            SelectCommand();
+    }
+
+    // 명령창 글자 갱신
+    void UpdateCommandMenu()
+    {
+        if (items.Count == 0 ||
+            itemIndex < 0 ||
+            itemIndex >= items.Count)
+            return;
+
+        ItemData selectedItem = items[itemIndex].item;
+
+        if (selectedItem == null)
+            return;
+
+        if (selectedItem.isDiary)
+        {
+            SetCommandText(detailText, "자세히 보기", commandIndex == 0);
+            SetCommandText(useText, "사용하기", commandIndex == 1);
+            SetCommandText(cancelText, "취소하기", commandIndex == 2);
+        }
+        else
+        {
+            if (detailText != null)
+            {
+                detailText.text = "";
+                detailText.gameObject.SetActive(false);
+            }
+
+            SetCommandText(useText, "사용하기", commandIndex == 0);
+            SetCommandText(cancelText, "취소하기", commandIndex == 1);
+        }
+
+        Canvas.ForceUpdateCanvases();
+    }
+
+    // 명령 텍스트 설정
+    void SetCommandText(TMP_Text target, string label, bool selected)
+    {
+        if (target == null)
+        {
+            Debug.LogError(label + " TMP_Text가 연결되지 않았습니다!");
+            return;
+        }
+
+        target.gameObject.SetActive(true);
+
+        if (selected)
+        {
+            target.text = "▶ " + label;
+            target.color = Color.yellow;
+        }
+        else
+        {
+            target.text = label;
+            target.color = Color.white;
+        }
+
+        target.ForceMeshUpdate();
+    }
+
+    // 명령 선택
+    void SelectCommand()
+    {
+        if (items.Count == 0 ||
+            itemIndex < 0 ||
+            itemIndex >= items.Count)
+            return;
+
+        ItemData selectedItem = items[itemIndex].item;
+
+        if (selectedItem == null)
+            return;
+
+        if (selectedItem.isDiary)
+        {
+            switch (commandIndex)
+            {
+                case 0:
+                    OpenDiary();
+                    break;
+
+                case 1:
+                    UseSelectedItem();
+                    break;
+
+                case 2:
+                    CloseCommandPanel();
+                    break;
+            }
+        }
+        else
+        {
+            switch (commandIndex)
+            {
+                case 0:
+                    UseSelectedItem();
+                    break;
+
+                case 1:
+                    CloseCommandPanel();
+                    break;
+            }
+        }
+    }
+
+    // 일기장 열기
+    void OpenDiary()
+    {
+        if (items.Count == 0 ||
+            itemIndex < 0 ||
+            itemIndex >= items.Count)
+            return;
+
+        ItemData selectedItem = items[itemIndex].item;
+
+        if (selectedItem == null || !selectedItem.isDiary)
+            return;
+
+        isDiaryMode = true;
+
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(false);
+
+        if (diaryPanel != null)
+            diaryPanel.SetActive(true);
+
+        if (diaryContentText != null)
+            diaryContentText.text = selectedItem.diaryText;
+
+        Debug.Log("일기장 열림");
+    }
+
+    void CloseDiary()
+    {
+        isDiaryMode = false;
+
+        if (diaryPanel != null)
+            diaryPanel.SetActive(false);
+
+        if (itemCommandPanel != null)
+            itemCommandPanel.SetActive(true);
+
+        UpdateCommandMenu();
+
+        Debug.Log("일기장 닫힘");
+    }
+
+    // 아이템 사용
+    void UseSelectedItem()
+    {
+        if (items.Count == 0 ||
+            itemIndex < 0 ||
+            itemIndex >= items.Count)
+            return;
+
+        ItemData selectedItem = items[itemIndex].item;
+
+        if (selectedItem == null)
+            return;
+
         if (selectedItem.itemType == ItemType.Heal)
         {
             if (GameData.hp >= GameData.maxHp)
@@ -440,10 +603,7 @@ public class InventoryManager : MonoBehaviour
             RemoveSelectedItem();
 
             if (statusText != null)
-                statusText.text =
-                    "체력을 " + recoveredHp + " 회복했습니다!";
-
-            Debug.Log("체력 회복: " + recoveredHp);
+                statusText.text = "체력을 " + recoveredHp + " 회복했습니다!";
         }
         else
         {
@@ -456,20 +616,19 @@ public class InventoryManager : MonoBehaviour
         FinishItemAction();
     }
 
-    // 선택한 아이템 삭제
     void RemoveSelectedItem()
     {
-        if (itemIndex < 0 ||
-            itemIndex >= items.Count)
+        if (itemIndex < 0 || itemIndex >= items.Count)
             return;
 
         items.RemoveAt(itemIndex);
 
         if (itemIndex >= items.Count)
             itemIndex = Mathf.Max(0, items.Count - 1);
+
+        SaveInventoryForSceneChange();
     }
 
-    // 아이템 사용 완료
     void FinishItemAction()
     {
         isCommandMode = false;
@@ -477,12 +636,18 @@ public class InventoryManager : MonoBehaviour
         if (itemCommandPanel != null)
             itemCommandPanel.SetActive(false);
 
+        if (diaryPanel != null)
+            diaryPanel.SetActive(false);
+
         RefreshItemList();
     }
 
     // 메인 메뉴 표시
     void ShowMainMenu()
     {
+        isDiaryMode = false;
+        isCommandMode = false;
+
         if (itemListPanel != null)
             itemListPanel.SetActive(false);
 
@@ -492,13 +657,15 @@ public class InventoryManager : MonoBehaviour
         if (itemCommandPanel != null)
             itemCommandPanel.SetActive(false);
 
+        if (diaryPanel != null)
+            diaryPanel.SetActive(false);
+
         if (statusText != null)
             statusText.text = "";
 
         UpdateMenu();
     }
 
-    // 메뉴 글자 갱신
     void UpdateMenu()
     {
         if (menuTexts == null)
@@ -519,8 +686,6 @@ public class InventoryManager : MonoBehaviour
             if (i >= menuNames.Length)
                 break;
 
-            menuTexts[i].text = menuNames[i];
-
             if (i == menuIndex)
             {
                 menuTexts[i].text = "▶ " + menuNames[i];
@@ -528,6 +693,7 @@ public class InventoryManager : MonoBehaviour
             }
             else
             {
+                menuTexts[i].text = menuNames[i];
                 menuTexts[i].color = Color.white;
             }
         }
@@ -538,6 +704,7 @@ public class InventoryManager : MonoBehaviour
     {
         isItemMode = true;
         isCommandMode = false;
+        isDiaryMode = false;
         itemIndex = 0;
 
         if (itemListPanel != null)
@@ -548,6 +715,9 @@ public class InventoryManager : MonoBehaviour
 
         if (itemCommandPanel != null)
             itemCommandPanel.SetActive(false);
+
+        if (diaryPanel != null)
+            diaryPanel.SetActive(false);
 
         if (statusText != null)
             statusText.text = "";
@@ -565,7 +735,6 @@ public class InventoryManager : MonoBehaviour
         }
     }
 
-    // 기존 슬롯 삭제
     void ClearItemList()
     {
         if (itemParent == null)
@@ -577,7 +746,6 @@ public class InventoryManager : MonoBehaviour
         }
     }
 
-    // 아이템 목록 갱신
     void RefreshItemList()
     {
         if (itemParent == null)
@@ -602,9 +770,7 @@ public class InventoryManager : MonoBehaviour
             return;
         }
 
-        itemIndex = Mathf.Clamp(
-            itemIndex, 0, items.Count - 1
-        );
+        itemIndex = Mathf.Clamp(itemIndex, 0, items.Count - 1);
 
         for (int i = 0; i < items.Count; i++)
         {
@@ -624,10 +790,7 @@ public class InventoryManager : MonoBehaviour
 
             if (slotUI == null)
             {
-                Debug.LogError(
-                    "ItemPrefab에 InventorySlotUI가 없습니다."
-                );
-
+                Debug.LogError("ItemPrefab에 InventorySlotUI가 없습니다.");
                 continue;
             }
 
@@ -640,16 +803,11 @@ public class InventoryManager : MonoBehaviour
             itemParent.GetComponent<RectTransform>();
 
         if (parentRect != null)
-        {
             LayoutRebuilder.ForceRebuildLayoutImmediate(parentRect);
-        }
 
         ShowItemInfo();
-
-        // 안내 메시지를 여기서 지우지 않음
     }
 
-    // 선택한 아이템 설명 표시
     void ShowItemInfo()
     {
         if (!isItemMode || items.Count == 0)
@@ -700,9 +858,11 @@ public class InventoryManager : MonoBehaviour
             item = item
         });
 
+        SaveInventoryForSceneChange();
+
         Debug.Log("아이템 획득: " + item.itemName);
 
-        if (isOpen && isItemMode && !isCommandMode)
+        if (isOpen && isItemMode && !isCommandMode && !isDiaryMode)
         {
             itemIndex = items.Count - 1;
 
@@ -713,9 +873,41 @@ public class InventoryManager : MonoBehaviour
         }
     }
 
+    // 씬 이동용 인벤토리 저장
+    public void SaveInventoryForSceneChange()
+    {
+        savedItems.Clear();
+
+        foreach (InventoryEntry entry in items)
+        {
+            if (entry.item != null)
+                savedItems.Add(entry.item);
+        }
+
+        inventoryInitialized = true;
+
+        Debug.Log("인벤토리 저장 완료: " + savedItems.Count + "개");
+    }
+
+    // 인벤토리 데이터 초기화
+    public void ClearInventoryData()
+    {
+        items.Clear();
+        savedItems.Clear();
+
+        inventoryInitialized = true;
+
+        if (itemInfoPanel != null)
+            itemInfoPanel.SetActive(false);
+
+        Debug.Log("인벤토리 초기화 완료");
+    }
+
     // 저장
     void SaveGame()
     {
+        SaveInventoryForSceneChange();
+
         PlayerPrefs.SetInt("HP", GameData.hp);
         PlayerPrefs.SetInt("MaxHP", GameData.maxHp);
         PlayerPrefs.SetInt("Attack", GameData.attack);
@@ -740,7 +932,6 @@ public class InventoryManager : MonoBehaviour
             statusText.text = "저장되었습니다!";
     }
 
-    // 기존 아이템 사용 대기 기능 유지
     public ItemData GetSelectedItemForUse()
     {
         return SelectedItemForUse;

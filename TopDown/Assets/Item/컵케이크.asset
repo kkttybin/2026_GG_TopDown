@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 515aa7146f8861d43a8451412720d7a2, type: 3}
+  m_Name: "\uCEF5\uCF00\uC774\uD06C"
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "\uCEF5\uCF00\uC774\uD06C"
+  description: "\uCEF5\uCF00\uC774\uD06C\uC774\uB2E4.. \uC774\uAC70\uB77C\uB3C4 \uB178\uC5D8\uD55C\uD14C
+    \uC8FC\uC790"
+  icon: {fileID: -8204711558931559359, guid: f2c1a34f009e0da47885ae790b05620f, type: 3}
+  detailImage: {fileID: -8204711558931559359, guid: f2c1a34f009e0da47885ae790b05620f, type: 3}
+  itemType: 0
+  healAmount: 30
+  keyType: 0
